@@ -65,13 +65,6 @@
                         <?php endforeach; ?>
                     </select>
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label">Turno *</label>
-                    <select class="form-select" name="turno" required>
-                        <option value="Diurno" <?= $data['turno'] == 'Diurno' ? 'selected' : '' ?>>Diurno</option>
-                        <option value="Nocturno" <?= $data['turno'] == 'Nocturno' ? 'selected' : '' ?>>Nocturno</option>
-                    </select>
-                </div>
             </div>
             <div class="mt-4">
                 <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Guardar Cambios</button>

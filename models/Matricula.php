@@ -16,8 +16,11 @@ class Matricula
     private $estudianteCodigo;
     private $cursoNombre;
     private $cursoCodigo;
+    private $ultimoError;
 
     public function __construct() {}
+
+    public function getUltimoError() { return $this->ultimoError; }
 
     public function getId() { return $this->id; }
     public function setId($id) { $this->id = $id; }
@@ -75,33 +78,132 @@ class Matricula
     public function registrar()
     {
         $db = Database::connect();
-        $sql = "INSERT INTO matriculas (codigo_matricula, id_estudiante, id_curso, periodo_academico, fecha_matricula, estado, observaciones)
-                VALUES (?, ?, ?, ?, ?, ?, ?)";
-        $stmt = $db->prepare($sql);
-        return $stmt->execute([
-            $this->codigoMatricula, $this->idEstudiante, $this->idCurso,
-            $this->periodoAcademico, $this->fechaMatricula, $this->estado, $this->observaciones
-        ]);
+        try {
+            $db->beginTransaction();
+
+            if ($this->estado === 'Matriculado') {
+                $stmt = $db->prepare("SELECT vacantes FROM cursos WHERE id = ? AND estado = 1 FOR UPDATE");
+                $stmt->execute([$this->idCurso]);
+                $curso = $stmt->fetch();
+
+                if (!$curso || (int)$curso['vacantes'] <= 0) {
+                    $this->ultimoError = "El curso no tiene vacantes disponibles";
+                    $db->rollBack();
+                    return false;
+                }
+
+                $stmt = $db->prepare("UPDATE cursos SET vacantes = vacantes - 1 WHERE id = ? AND vacantes > 0");
+                $stmt->execute([$this->idCurso]);
+            }
+
+            $sql = "INSERT INTO matriculas (codigo_matricula, id_estudiante, id_curso, periodo_academico, fecha_matricula, estado, observaciones)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)";
+            $stmt = $db->prepare($sql);
+            $stmt->execute([
+                $this->codigoMatricula, $this->idEstudiante, $this->idCurso,
+                $this->periodoAcademico, $this->fechaMatricula, $this->estado, $this->observaciones
+            ]);
+
+            $db->commit();
+            return true;
+        } catch (Exception $e) {
+            $db->rollBack();
+            $this->ultimoError = "Error al registrar matrícula";
+            return false;
+        }
     }
 
     public function modificar()
     {
         $db = Database::connect();
-        $sql = "UPDATE matriculas SET codigo_matricula=?, id_estudiante=?, id_curso=?, periodo_academico=?, fecha_matricula=?, estado=?, observaciones=?
-                WHERE id=?";
-        $stmt = $db->prepare($sql);
-        return $stmt->execute([
-            $this->codigoMatricula, $this->idEstudiante, $this->idCurso,
-            $this->periodoAcademico, $this->fechaMatricula, $this->estado, $this->observaciones, $this->id
-        ]);
+        try {
+            $db->beginTransaction();
+
+            $stmt = $db->prepare("SELECT estado, id_curso FROM matriculas WHERE id = ? FOR UPDATE");
+            $stmt->execute([$this->id]);
+            $old = $stmt->fetch();
+
+            if (!$old) {
+                $this->ultimoError = "Matrícula no encontrada";
+                $db->rollBack();
+                return false;
+            }
+
+            $oldEstado = $old['estado'];
+            $oldCurso = $old['id_curso'];
+
+            if ($oldCurso == $this->idCurso) {
+                if ($oldEstado === 'Matriculado' && $this->estado !== 'Matriculado') {
+                    $db->prepare("UPDATE cursos SET vacantes = vacantes + 1 WHERE id = ?")->execute([$oldCurso]);
+                } elseif ($oldEstado !== 'Matriculado' && $this->estado === 'Matriculado') {
+                    $stmt = $db->prepare("SELECT vacantes FROM cursos WHERE id = ? AND estado = 1 FOR UPDATE");
+                    $stmt->execute([$this->idCurso]);
+                    $curso = $stmt->fetch();
+                    if (!$curso || (int)$curso['vacantes'] <= 0) {
+                        $this->ultimoError = "El curso no tiene vacantes disponibles";
+                        $db->rollBack();
+                        return false;
+                    }
+                    $db->prepare("UPDATE cursos SET vacantes = vacantes - 1 WHERE id = ? AND vacantes > 0")->execute([$this->idCurso]);
+                }
+            } else {
+                if ($oldEstado === 'Matriculado') {
+                    $db->prepare("UPDATE cursos SET vacantes = vacantes + 1 WHERE id = ?")->execute([$oldCurso]);
+                }
+                if ($this->estado === 'Matriculado') {
+                    $stmt = $db->prepare("SELECT vacantes FROM cursos WHERE id = ? AND estado = 1 FOR UPDATE");
+                    $stmt->execute([$this->idCurso]);
+                    $curso = $stmt->fetch();
+                    if (!$curso || (int)$curso['vacantes'] <= 0) {
+                        $this->ultimoError = "El curso nuevo no tiene vacantes disponibles";
+                        $db->rollBack();
+                        return false;
+                    }
+                    $db->prepare("UPDATE cursos SET vacantes = vacantes - 1 WHERE id = ? AND vacantes > 0")->execute([$this->idCurso]);
+                }
+            }
+
+            $sql = "UPDATE matriculas SET codigo_matricula=?, id_estudiante=?, id_curso=?, periodo_academico=?, fecha_matricula=?, estado=?, observaciones=?
+                    WHERE id=?";
+            $stmt = $db->prepare($sql);
+            $stmt->execute([
+                $this->codigoMatricula, $this->idEstudiante, $this->idCurso,
+                $this->periodoAcademico, $this->fechaMatricula, $this->estado, $this->observaciones, $this->id
+            ]);
+
+            $db->commit();
+            return true;
+        } catch (Exception $e) {
+            $db->rollBack();
+            $this->ultimoError = "Error al modificar matrícula";
+            return false;
+        }
     }
 
     public function eliminar($id)
     {
         $db = Database::connect();
-        $sql = "DELETE FROM matriculas WHERE id = ?";
-        $stmt = $db->prepare($sql);
-        return $stmt->execute([$id]);
+        try {
+            $db->beginTransaction();
+
+            $stmt = $db->prepare("SELECT estado, id_curso FROM matriculas WHERE id = ? FOR UPDATE");
+            $stmt->execute([$id]);
+            $old = $stmt->fetch();
+
+            if ($old && $old['estado'] === 'Matriculado') {
+                $db->prepare("UPDATE cursos SET vacantes = vacantes + 1 WHERE id = ?")->execute([$old['id_curso']]);
+            }
+
+            $stmt = $db->prepare("DELETE FROM matriculas WHERE id = ?");
+            $stmt->execute([$id]);
+
+            $db->commit();
+            return true;
+        } catch (Exception $e) {
+            $db->rollBack();
+            $this->ultimoError = "Error al eliminar matrícula";
+            return false;
+        }
     }
 
     public function buscar($keyword)

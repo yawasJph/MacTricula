@@ -56,8 +56,8 @@
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Horario *</label>
-                    <input type="text" class="form-control" name="horario" value="<?= htmlspecialchars($data['horario']) ?>" required>
+                    <label class="form-label">Vacantes</label>
+                    <input type="number" class="form-control" name="vacantes" min="1" value="<?= $data['vacantes'] ?>">
                 </div>
             </div>
             <div class="mt-4">

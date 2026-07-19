@@ -14,10 +14,6 @@
         <form method="POST">
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label class="form-label">Código del Curso *</label>
-                    <input type="text" class="form-control" name="codigo" required>
-                </div>
-                <div class="col-md-4">
                     <label class="form-label">Nombre del Curso *</label>
                     <input type="text" class="form-control" name="nombre" required>
                 </div>
@@ -58,8 +54,8 @@
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Horario *</label>
-                    <input type="text" class="form-control" name="horario" placeholder="Ej: Lun y Mié 8:00-10:00" required>
+                    <label class="form-label">Vacantes</label>
+                    <input type="number" class="form-control" name="vacantes" min="1" value="30">
                 </div>
             </div>
             <div class="mt-4">

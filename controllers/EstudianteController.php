@@ -14,7 +14,6 @@ class EstudianteController
         $busqueda = $_GET['busqueda'] ?? '';
         $programa = $_GET['programa'] ?? '';
         $ciclo = $_GET['ciclo'] ?? '';
-        $turno = $_GET['turno'] ?? '';
         $page = max(1, (int)($_GET['page'] ?? 1));
         $perPage = 10;
 
@@ -46,11 +45,6 @@ class EstudianteController
             $conditions[] = "e.ciclo = ?";
             $params[] = $ciclo;
         }
-        if ($turno) {
-            $conditions[] = "e.turno = ?";
-            $params[] = $turno;
-        }
-
         $where = "WHERE " . implode(" AND ", $conditions);
 
         $countSql = "SELECT COUNT(DISTINCT e.id) FROM estudiantes e {$joins} {$where}";
@@ -84,6 +78,9 @@ class EstudianteController
         $programaModel = new ProgramaEstudio();
         $programas = $programaModel->listar();
 
+        $temp = new Estudiante();
+        $nuevoCodigo = $temp->generarCodigo();
+
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $estudiante = new Estudiante(
                 $_POST['dni'],
@@ -97,8 +94,6 @@ class EstudianteController
             $estudiante->setCodigoEstudiante($_POST['codigo_estudiante']);
             $estudiante->setIdPrograma($_POST['id_programa']);
             $estudiante->setCiclo($_POST['ciclo']);
-            $estudiante->setTurno($_POST['turno']);
-
             if ($estudiante->registrar()) {
                 header('Location: index.php?controller=estudiante&action=index&mensaje=registrado');
                 exit;
@@ -132,8 +127,6 @@ class EstudianteController
             $estudiante->setCodigoEstudiante($_POST['codigo_estudiante']);
             $estudiante->setIdPrograma($_POST['id_programa']);
             $estudiante->setCiclo($_POST['ciclo']);
-            $estudiante->setTurno($_POST['turno']);
-
             if ($estudiante->modificar()) {
                 header('Location: index.php?controller=estudiante&action=index&mensaje=modificado');
                 exit;

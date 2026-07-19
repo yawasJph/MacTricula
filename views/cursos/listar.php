@@ -74,7 +74,7 @@
                         <th>Ciclo</th>
                         <th>Programa</th>
                         <th>Docente</th>
-                        <th>Horario</th>
+                        <th>Vacantes</th>
                         <th>Acciones</th>
                     </tr>
                 </thead>
@@ -87,7 +87,7 @@
                         <td><?= htmlspecialchars($row['ciclo']) ?></td>
                         <td><?= htmlspecialchars($row['programa_nombre']) ?></td>
                         <td><?= htmlspecialchars($row['docente_nombre'] ?? 'Sin asignar') ?></td>
-                        <td><small><?= htmlspecialchars($row['horario'] ?? '') ?></small></td>
+                        <td><span class="badge bg-info"><?= $row['vacantes'] ?></span></td>
                         <td>
                             <?php if (AuthHelper::isAdmin()): ?>
                             <a href="index.php?controller=curso&action=editar&id=<?= $row['id'] ?>" class="btn btn-sm btn-warning" title="Editar"><i class="bi bi-pencil"></i></a>
@@ -116,7 +116,7 @@
                         <small class="text-muted d-block"><?= htmlspecialchars($row['programa_nombre']) ?></small>
                         <small class="text-muted d-block">Créd./Hrs: <?= $row['creditos'] ?> / <?= $row['horas_semanales'] ?></small>
                         <small class="text-muted d-block">Docente: <?= htmlspecialchars($row['docente_nombre'] ?? 'Sin asignar') ?></small>
-                        <small class="text-muted"><?= htmlspecialchars($row['horario'] ?? '') ?></small>
+                        <small class="text-muted">Vacantes: <span class="badge bg-info"><?= $row['vacantes'] ?></span></small>
                         <div class="mt-2">
                             <?php if (AuthHelper::isAdmin()): ?>
                             <a href="index.php?controller=curso&action=editar&id=<?= $row['id'] ?>" class="btn btn-sm btn-warning"><i class="bi bi-pencil"></i></a>

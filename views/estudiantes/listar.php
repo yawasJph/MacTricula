@@ -48,13 +48,6 @@
                 </select>
             </div>
             <div class="col-6 col-md-2">
-                <select class="form-select" name="turno">
-                    <option value="">Turno</option>
-                    <option value="Diurno" <?= ($_GET['turno'] ?? '') == 'Diurno' ? 'selected' : '' ?>>Diurno</option>
-                    <option value="Nocturno" <?= ($_GET['turno'] ?? '') == 'Nocturno' ? 'selected' : '' ?>>Nocturno</option>
-                </select>
-            </div>
-            <div class="col-6 col-md-2">
                 <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search"></i> Filtrar</button>
             </div>
             <div class="col-6 col-md-2">
@@ -81,7 +74,6 @@
                         <th>Apellidos</th>
                         <th>Programa</th>
                         <th>Ciclo</th>
-                        <th>Turno</th>
                         <th>Email</th>
                         <th>Acciones</th>
                     </tr>
@@ -95,10 +87,6 @@
                         <td><?= htmlspecialchars($row['apellidos']) ?></td>
                         <td><?= htmlspecialchars($row['programa_nombre']) ?></td>
                         <td><?= htmlspecialchars($row['ciclo']) ?></td>
-                        <td>
-                            <?php $turnoBadge = $row['turno'] == 'Nocturno' ? 'bg-dark' : 'bg-success'; ?>
-                            <span class="badge <?= $turnoBadge ?>"><?= htmlspecialchars($row['turno']) ?></span>
-                        </td>
                         <td><?= htmlspecialchars($row['correo']) ?></td>
                         <td>
                             <?php if (AuthHelper::isAdmin()): ?>
@@ -125,8 +113,6 @@
                             <span class="badge bg-info"><?= htmlspecialchars($row['ciclo']) ?> Ciclo</span>
                         </div>
                         <div class="mt-1 fw-semibold"><?= htmlspecialchars($row['nombres'] . ' ' . $row['apellidos']) ?></div>
-                        <?php $turnoBadge = $row['turno'] == 'Nocturno' ? 'bg-dark' : 'bg-success'; ?>
-                        <small class="d-block mt-1"><span class="badge <?= $turnoBadge ?>"><?= htmlspecialchars($row['turno']) ?></span></small>
                         <small class="text-muted d-block">DNI: <?= htmlspecialchars($row['dni']) ?></small>
                         <small class="text-muted d-block"><?= htmlspecialchars($row['programa_nombre']) ?></small>
                         <small class="text-muted"><?= htmlspecialchars($row['correo']) ?></small>

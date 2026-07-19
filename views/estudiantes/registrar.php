@@ -15,19 +15,11 @@
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label">Código del Estudiante *</label>
-                    <input type="text" class="form-control" name="codigo_estudiante" required>
+                    <input type="text" class="form-control" name="codigo_estudiante" value="<?= htmlspecialchars($nuevoCodigo) ?>" readonly>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">DNI *</label>
                     <input type="text" class="form-control" name="dni" maxlength="8" required>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Sexo *</label>
-                    <select class="form-select" name="sexo" required>
-                        <option value="">Seleccione...</option>
-                        <option value="M">Masculino</option>
-                        <option value="F">Femenino</option>
-                    </select>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Nombres *</label>
@@ -66,14 +58,6 @@
                         <?php foreach ($romanos as $r): ?>
                         <option value="<?= $r ?>"><?= $r ?> Ciclo</option>
                         <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Turno *</label>
-                    <select class="form-select" name="turno" required>
-                        <option value="">Seleccione...</option>
-                        <option value="Diurno">Diurno</option>
-                        <option value="Nocturno">Nocturno</option>
                     </select>
                 </div>
             </div>

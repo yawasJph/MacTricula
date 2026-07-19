@@ -31,7 +31,7 @@
                     <select class="form-select" name="id_curso" required>
                         <option value="">Seleccione...</option>
                         <?php foreach ($cursos as $c): ?>
-                        <option value="<?= $c['id'] ?>"><?= htmlspecialchars($c['codigo'] . ' - ' . $c['nombre']) ?></option>
+                        <option value="<?= $c['id'] ?>" <?= (isset($data) && $data['id_curso'] == $c['id']) ? 'selected' : '' ?>><?= htmlspecialchars($c['codigo'] . ' - ' . $c['nombre']) ?> (<?= (int)$c['vacantes'] ?> vac.)</option>
                         <?php endforeach; ?>
                     </select>
                 </div>

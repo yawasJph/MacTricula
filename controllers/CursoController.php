@@ -82,14 +82,15 @@ class CursoController
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $curso = new Curso();
-            $curso->setCodigo($_POST['codigo']);
+            $codigoGenerado = $curso->generarCodigo($_POST['id_programa']);
+            $curso->setCodigo($codigoGenerado);
             $curso->setNombre($_POST['nombre']);
             $curso->setCreditos($_POST['creditos']);
             $curso->setHorasSemanales($_POST['horas_semanales']);
             $curso->setCiclo($_POST['ciclo']);
             $curso->setIdPrograma($_POST['id_programa']);
             $curso->setIdDocente($_POST['id_docente']);
-            $curso->setHorario($_POST['horario']);
+            $curso->setVacantes($_POST['vacantes']);
 
             try {
                 if ($curso->registrar()) {
@@ -99,7 +100,7 @@ class CursoController
                 $error = "Error al registrar curso";
             } catch (PDOException $e) {
                 if ($e->getCode() == 23000) {
-                    $error = "Ya existe un curso con el código '" . htmlspecialchars($_POST['codigo']) . "'";
+                    $error = "Ya existe un curso con el código '" . htmlspecialchars($codigoGenerado) . "'";
                 } else {
                     $error = "Error de base de datos: " . $e->getMessage();
                 }
@@ -129,7 +130,7 @@ class CursoController
             $curso->setCiclo($_POST['ciclo']);
             $curso->setIdPrograma($_POST['id_programa']);
             $curso->setIdDocente($_POST['id_docente']);
-            $curso->setHorario($_POST['horario']);
+            $curso->setVacantes($_POST['vacantes']);
 
             try {
                 if ($curso->modificar()) {

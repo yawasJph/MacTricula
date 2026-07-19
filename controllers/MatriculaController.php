@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../models/Matricula.php';
 require_once __DIR__ . '/../models/Estudiante.php';
 require_once __DIR__ . '/../models/Curso.php';
+require_once __DIR__ . '/../models/ProgramaEstudio.php';
 require_once __DIR__ . '/../helpers/AuthHelper.php';
 
 class MatriculaController
@@ -11,41 +12,74 @@ class MatriculaController
     {
         AuthHelper::requireAnyRole(['admin', 'docente']);
 
-        $matricula = new Matricula();
+        $db = Database::connect();
         $busqueda = $_GET['busqueda'] ?? '';
+        $programa = $_GET['programa'] ?? '';
+        $ciclo = $_GET['ciclo'] ?? '';
+        $estado = $_GET['estado'] ?? '';
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $perPage = 10;
+
+        $programaModel = new ProgramaEstudio();
+        $programas = $programaModel->listar();
+
+        $joins = "INNER JOIN estudiantes e ON m.id_estudiante = e.id
+                  INNER JOIN personas pe ON e.id_persona = pe.id
+                  INNER JOIN cursos c ON m.id_curso = c.id
+                  INNER JOIN programas_estudio pg ON c.id_programa = pg.id";
+        $params = [];
+        $conditions = [];
 
         if (AuthHelper::isDocente()) {
-            $db = Database::connect();
-            $idDocente = $_SESSION['docente_id'];
-            $sql = "SELECT m.*,
-                           CONCAT(pe.nombres, ' ', pe.apellidos) as estudiante_nombre,
-                           e.codigo_estudiante as estudiante_codigo,
-                           c.nombre as curso_nombre,
-                           c.codigo as curso_codigo
-                    FROM matriculas m
-                    INNER JOIN estudiantes e ON m.id_estudiante = e.id
-                    INNER JOIN personas pe ON e.id_persona = pe.id
-                    INNER JOIN cursos c ON m.id_curso = c.id
-                    WHERE c.id_docente = ?";
-            $params = [$idDocente];
-            if ($busqueda) {
-                $sql .= " AND (m.codigo_matricula LIKE ? OR pe.nombres LIKE ? OR pe.apellidos LIKE ? OR e.codigo_estudiante LIKE ?)";
-                $kw = "%$busqueda%";
-                $params = array_merge($params, [$kw, $kw, $kw, $kw]);
-            }
-            $sql .= " ORDER BY m.fecha_matricula DESC";
-            $stmt = $db->prepare($sql);
-            $stmt->execute($params);
-            $matriculas = $stmt->fetchAll();
-        } else {
-            if ($busqueda) {
-                $matriculas = $matricula->buscar($busqueda);
-            } else {
-                $matriculas = $matricula->listar();
-            }
+            $conditions[] = "c.id_docente = ?";
+            $params[] = $_SESSION['docente_id'];
         }
 
-        $esSoloLectura = AuthHelper::isDocente();
+        if ($busqueda) {
+            $conditions[] = "(m.codigo_matricula LIKE ? OR pe.nombres LIKE ? OR pe.apellidos LIKE ?)";
+            $kw = "%$busqueda%";
+            $params = array_merge($params, [$kw, $kw, $kw]);
+        }
+        if ($programa) {
+            $conditions[] = "c.id_programa = ?";
+            $params[] = $programa;
+        }
+        if ($ciclo) {
+            $conditions[] = "e.ciclo = ?";
+            $params[] = $ciclo;
+        }
+        if ($estado) {
+            $conditions[] = "m.estado = ?";
+            $params[] = $estado;
+        }
+
+        $where = count($conditions) ? "WHERE " . implode(" AND ", $conditions) : "";
+
+        $countSql = "SELECT COUNT(*) FROM matriculas m {$joins} {$where}";
+        $countStmt = $db->prepare($countSql);
+        $countStmt->execute($params);
+        $total = (int)$countStmt->fetchColumn();
+        $totalPages = max(1, (int)ceil($total / $perPage));
+
+        if ($page > $totalPages) $page = $totalPages;
+        $offset = ($page - 1) * $perPage;
+
+        $sql = "SELECT m.*,
+                       CONCAT(pe.nombres, ' ', pe.apellidos) as estudiante_nombre,
+                       e.codigo_estudiante as estudiante_codigo,
+                       e.ciclo as estudiante_ciclo,
+                       pg.nombre as programa_nombre,
+                       c.nombre as curso_nombre,
+                       c.codigo as curso_codigo
+                FROM matriculas m
+                {$joins}
+                {$where}
+                ORDER BY m.fecha_matricula DESC
+                LIMIT {$perPage} OFFSET {$offset}";
+        $stmt = $db->prepare($sql);
+        $stmt->execute($params);
+        $matriculas = $stmt->fetchAll();
+
         require_once __DIR__ . '/../views/matriculas/listar.php';
     }
 
@@ -73,7 +107,7 @@ class MatriculaController
                 header('Location: index.php?controller=matricula&action=index&mensaje=registrado');
                 exit;
             } else {
-                $error = "Error al registrar matrícula";
+                $error = $matricula->getUltimoError() ?: "Error al registrar matrícula";
             }
         }
         require_once __DIR__ . '/../views/matriculas/registrar.php';
@@ -105,7 +139,7 @@ class MatriculaController
                 header('Location: index.php?controller=matricula&action=index&mensaje=modificado');
                 exit;
             } else {
-                $error = "Error al modificar matrícula";
+                $error = $matricula->getUltimoError() ?: "Error al modificar matrícula";
             }
         }
         require_once __DIR__ . '/../views/matriculas/editar.php';

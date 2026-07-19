@@ -37,10 +37,6 @@
                 <strong><?= htmlspecialchars($estudiante['ciclo']) ?>° Ciclo</strong>
             </div>
             <div class="col-md-3">
-                <small class="text-muted d-block">Turno</small>
-                <strong><?= htmlspecialchars($estudiante['turno']) ?></strong>
-            </div>
-            <div class="col-md-3">
                 <small class="text-muted d-block">Correo</small>
                 <strong><?= htmlspecialchars($estudiante['correo']) ?></strong>
             </div>

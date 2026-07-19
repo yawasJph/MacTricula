@@ -12,7 +12,7 @@ class Curso
     private $ciclo;
     private $idPrograma;
     private $idDocente;
-    private $horario;
+    private $vacantes;
     private $estado;
     private $programaNombre;
     private $docenteNombre;
@@ -43,8 +43,8 @@ class Curso
     public function getIdDocente() { return $this->idDocente; }
     public function setIdDocente($idDocente) { $this->idDocente = $idDocente; }
 
-    public function getHorario() { return $this->horario; }
-    public function setHorario($horario) { $this->horario = $horario; }
+    public function getVacantes() { return $this->vacantes; }
+    public function setVacantes($vacantes) { $this->vacantes = $vacantes; }
 
     public function getEstado() { return $this->estado; }
     public function setEstado($estado) { $this->estado = $estado; }
@@ -73,24 +73,24 @@ class Curso
     public function registrar()
     {
         $db = Database::connect();
-        $sql = "INSERT INTO cursos (codigo, nombre, creditos, horas_semanales, horario, ciclo, id_programa, id_docente, estado)
+        $sql = "INSERT INTO cursos (codigo, nombre, creditos, horas_semanales, vacantes, ciclo, id_programa, id_docente, estado)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)";
         $stmt = $db->prepare($sql);
         return $stmt->execute([
             $this->codigo, $this->nombre, $this->creditos, $this->horasSemanales,
-            $this->horario, $this->ciclo, $this->idPrograma, $this->idDocente
+            $this->vacantes, $this->ciclo, $this->idPrograma, $this->idDocente
         ]);
     }
 
     public function modificar()
     {
         $db = Database::connect();
-        $sql = "UPDATE cursos SET codigo=?, nombre=?, creditos=?, horas_semanales=?, horario=?, ciclo=?, id_programa=?, id_docente=?
+        $sql = "UPDATE cursos SET codigo=?, nombre=?, creditos=?, horas_semanales=?, vacantes=?, ciclo=?, id_programa=?, id_docente=?
                 WHERE id=?";
         $stmt = $db->prepare($sql);
         return $stmt->execute([
             $this->codigo, $this->nombre, $this->creditos, $this->horasSemanales,
-            $this->horario, $this->ciclo, $this->idPrograma, $this->idDocente, $this->id
+            $this->vacantes, $this->ciclo, $this->idPrograma, $this->idDocente, $this->id
         ]);
     }
 
@@ -141,5 +141,23 @@ class Curso
         $stmt = $db->prepare($sql);
         $stmt->execute([$idCurso]);
         return $stmt->fetch();
+    }
+
+    public function generarCodigo($idPrograma)
+    {
+        $db = Database::connect();
+        $stmt = $db->prepare("SELECT codigo FROM programas_estudio WHERE id = ?");
+        $stmt->execute([$idPrograma]);
+        $prog = $stmt->fetch();
+        $prefix = $prog['codigo'];
+
+        $pos = strlen($prefix) + 1;
+        $sql = "SELECT CONCAT(?, LPAD(COALESCE(MAX(CAST(SUBSTRING(codigo, ?) AS UNSIGNED)), 0) + 1, 2, '0')) as nuevo_codigo
+                FROM cursos WHERE codigo LIKE ? AND estado = 1";
+        $like = $prefix . '%';
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$prefix, $pos, $like]);
+        $row = $stmt->fetch();
+        return $row['nuevo_codigo'];
     }
 }

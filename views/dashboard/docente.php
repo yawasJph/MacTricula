@@ -39,7 +39,7 @@
                         <th>Nombre</th>
                         <th>Programa</th>
                         <th>Ciclo</th>
-                        <th>Horario</th>
+                        <th>Vacantes</th>
                         <th>Estudiantes</th>
                         <th>Acción</th>
                     </tr>
@@ -51,7 +51,7 @@
                         <td><?= htmlspecialchars($row['nombre']) ?></td>
                         <td><?= htmlspecialchars($row['programa_nombre']) ?></td>
                         <td><?= htmlspecialchars($row['ciclo']) ?></td>
-                        <td><small><?= htmlspecialchars($row['horario'] ?? '') ?></small></td>
+                        <td><?= $row['vacantes'] ?></td>
                         <td><span class="badge bg-info"><?= $row['total_estudiantes'] ?></span></td>
                         <td>
                             <a href="index.php?controller=curso&action=verEstudiantes&id=<?= $row['id'] ?>" class="btn btn-sm btn-outline-primary">

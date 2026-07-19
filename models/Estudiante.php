@@ -8,7 +8,6 @@ class Estudiante extends Persona
     private $codigoEstudiante;
     private $idPrograma;
     private $ciclo;
-    private $turno;
     private $estado;
     private $programaNombre;
 
@@ -25,9 +24,6 @@ class Estudiante extends Persona
 
     public function getCiclo() { return $this->ciclo; }
     public function setCiclo($ciclo) { $this->ciclo = $ciclo; }
-
-    public function getTurno() { return $this->turno; }
-    public function setTurno($turno) { $this->turno = $turno; }
 
     public function getEstado() { return $this->estado; }
     public function setEstado($estado) { $this->estado = $estado; }
@@ -59,8 +55,8 @@ class Estudiante extends Persona
             $stmt->execute([$this->getDni(), $this->getNombres(), $this->getApellidos(), $this->getCorreo(), $this->getTelefono(), $this->getFechaNacimiento(), $this->getSexo()]);
             $idPersona = $db->lastInsertId();
 
-            $stmt = $db->prepare("INSERT INTO estudiantes (codigo_estudiante, id_persona, id_programa, ciclo, turno, estado) VALUES (?, ?, ?, ?, ?, 1)");
-            $stmt->execute([$this->codigoEstudiante, $idPersona, $this->idPrograma, $this->ciclo, $this->turno]);
+            $stmt = $db->prepare("INSERT INTO estudiantes (codigo_estudiante, id_persona, id_programa, ciclo, estado) VALUES (?, ?, ?, ?, 1)");
+            $stmt->execute([$this->codigoEstudiante, $idPersona, $this->idPrograma, $this->ciclo]);
 
             $db->commit();
             return true;
@@ -79,8 +75,8 @@ class Estudiante extends Persona
             $stmt = $db->prepare("UPDATE personas SET dni=?, nombres=?, apellidos=?, correo=?, telefono=?, fecha_nacimiento=?, sexo=? WHERE id=?");
             $stmt->execute([$this->getDni(), $this->getNombres(), $this->getApellidos(), $this->getCorreo(), $this->getTelefono(), $this->getFechaNacimiento(), $this->getSexo(), $this->getId()]);
 
-            $stmt = $db->prepare("UPDATE estudiantes SET codigo_estudiante=?, id_programa=?, ciclo=?, turno=? WHERE id_persona=?");
-            $stmt->execute([$this->codigoEstudiante, $this->idPrograma, $this->ciclo, $this->turno, $this->getId()]);
+            $stmt = $db->prepare("UPDATE estudiantes SET codigo_estudiante=?, id_programa=?, ciclo=? WHERE id_persona=?");
+            $stmt->execute([$this->codigoEstudiante, $this->idPrograma, $this->ciclo, $this->getId()]);
 
             $db->commit();
             return true;
@@ -158,5 +154,14 @@ class Estudiante extends Persona
         $stmt = $db->prepare($sql);
         $stmt->execute([$ciclo]);
         return $stmt->fetch();
+    }
+
+    public function generarCodigo()
+    {
+        $db = Database::connect();
+        $sql = "SELECT CONCAT('EST', LPAD(COALESCE(MAX(SUBSTRING(codigo_estudiante, 4)), 0) + 1, 3, '0')) as nuevo_codigo FROM estudiantes";
+        $stmt = $db->query($sql);
+        $row = $stmt->fetch();
+        return $row['nuevo_codigo'];
     }
 }
